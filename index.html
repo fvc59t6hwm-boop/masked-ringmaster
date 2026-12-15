@@ -121,7 +121,7 @@ const PIX=(()=>{
     .map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
   const LUT=new Int16Array(32768).fill(-1);
   function q(r,g,b){const k=(r>>3)<<10|(g>>3)<<5|(b>>3);let i=LUT[k];if(i<0){let bd=1e12;for(let j=0;j<PAL.length;j++){const p=PAL[j],dr=r-p[0],dg=g-p[1],db=b-p[2],d=2*dr*dr+4*dg*dg+3*db*db;if(d<bd){bd=d;i=j}}LUT[k]=i}return i}
-  let base=true,clip=null;
+  let base=true,clip=null;const vecs=[];
   function flush(){
     const id=raw.getImageData(0,0,lc.width,lc.height),d=id.data;
     for(let i=0;i<d.length;i+=4){if(!base&&d[i+3]===0)continue;const p=PAL[q(d[i],d[i+1],d[i+2])];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];if(base)d[i+3]=255}
@@ -130,6 +130,10 @@ const PIX=(()=>{
     if(base){c.fillStyle='#050304';c.fillRect(0,0,cv.width,cv.height)}
     c.drawImage(lc,0,0,lc.width,lc.height,Math.round(dpr*ox),Math.round(dpr*oy),Math.round(lc.width*PXS*sc*dpr),Math.round(lc.height*PXS*sc*dpr));
     const k=PXS*sc*dpr;
+    if(vecs.length){const prev=cx;for(const V of vecs){c.save();c.beginPath();c.rect(dpr*ox,dpr*oy,WW*sc*dpr,FH*sc*dpr);c.clip();
+      if(V.clip){const n=V.clip.m;c.setTransform(n.a*k,n.b*k,n.c*k,n.d*k,n.e*k+dpr*ox,n.f*k+dpr*oy);c.beginPath();c.rect(...V.clip.r);c.clip()}
+      const m=V.m;c.setTransform(m.a*k,m.b*k,m.c*k,m.d*k,m.e*k+dpr*ox,m.f*k+dpr*oy);c.globalAlpha=V.a;c.imageSmoothingEnabled=true;cx=c;try{V.fn()}catch(e){}cx=prev;c.restore()}
+      vecs.length=0;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.shadowBlur=0}
     c.save();c.beginPath();c.rect(dpr*ox,dpr*oy,WW*sc*dpr,FH*sc*dpr);c.clip();
     for(const T of texts){const m=T.m;c.setTransform(m.a*k,m.b*k,m.c*k,m.d*k,m.e*k+dpr*ox,m.f*k+dpr*oy);c.font=T.font;c.fillStyle=T.fill;c.textAlign=T.al;c.textBaseline=T.bl;c.globalAlpha=T.a;c.shadowColor=T.sc;c.shadowBlur=T.sb;if(T.mw!==undefined)c.fillText(T.s,T.x,T.y,T.mw);else c.fillText(T.s,T.x,T.y)}
     c.restore();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.shadowBlur=0;
@@ -138,10 +142,12 @@ const PIX=(()=>{
   }
   return{
     px:proxy,
-    dropText(){texts.length=0},
+    dropText(){texts.length=0;vecs.length=0},
+    // crisp vector art (drawn smooth at full resolution, above the pixel layer of this frame segment)
+    vec(fn){vecs.push({fn,m:raw.getTransform(),a:raw.globalAlpha,clip})},
     clipR(x,y,w,h){clip=x===null?null:{m:raw.getTransform(),r:[x,y,w,h]}},
     on:false,
-    begin(){texts.length=0;clip=null;sbReal=0;base=true;this.on=true;raw.setTransform(1,0,0,1,0,0);raw.globalAlpha=1;raw.shadowBlur=0;raw.globalCompositeOperation='source-over';raw.imageSmoothingEnabled=false;raw.fillStyle='#050304';raw.fillRect(0,0,lc.width,lc.height);raw.setTransform(1/PXS,0,0,1/PXS,0,0);cx=proxy;return proxy},
+    begin(){texts.length=0;vecs.length=0;clip=null;sbReal=0;base=true;this.on=true;raw.setTransform(1,0,0,1,0,0);raw.globalAlpha=1;raw.shadowBlur=0;raw.globalCompositeOperation='source-over';raw.imageSmoothingEnabled=false;raw.fillStyle='#050304';raw.fillRect(0,0,lc.width,lc.height);raw.setTransform(1/PXS,0,0,1/PXS,0,0);cx=proxy;return proxy},
     // crisp sprite: flush what is below it, draw the sprite at full resolution, keep drawing on a clear layer above it
     spr(im,x,y,h,flip){
       flush();
@@ -1957,6 +1963,8 @@ const HAND={ko:"'Nanum Pen Script',cursive",en:"'Caveat',cursive",ja:"'Yomogi',c
 const HSZ={ko:15,en:14,ja:12,zh:13};
 const PAPER=['#a8905e','#bba479','#cbb892','#dccdb0','#ebe1cc'];
 const MCOL=['#e9c46a','#5aa0e0','#d1202f','#9a9a9a','#f08a3a','#c06ad0','#6ac0a0','#ff4f6a','#ff7ab6','#7a5a3a'];
+// crisp version for the mask-wall puzzle: faces must stay readable in small cells
+function maskIconC(x,y,r,k,stare){if(typeof PIX!=='undefined'&&PIX.on&&cx===PIX.px){PIX.vec(()=>maskIcon(x,y,r,k,stare));return}maskIcon(x,y,r,k,stare)}
 function maskIcon(x,y,r,k,stare){
   cx.fillStyle='#ece6dc';cx.beginPath();cx.ellipse(x,y,r*.8,r,0,0,7);cx.fill();
   cx.fillStyle=MCOL[k];cx.beginPath();cx.moveTo(x,y-r*.95);cx.lineTo(x+r*.14,y-r*.75);cx.lineTo(x,y-r*.55);cx.lineTo(x-r*.14,y-r*.75);cx.fill();
@@ -2021,8 +2029,8 @@ function draw3(){
       cx.save();if(op)cx.translate(side*op*260,0);
       cx.fillStyle=(r+c)%2?'#1e0d0e':'#241012';cx.fillRect(x,y,G0.c,G0.c);
       const sel=p3.sel&&p3.sel[0]===r&&p3.sel[1]===c;
-      if(cell.v>=0){const stare=p3.stare.some(s=>s[0]===r&&s[1]===c)||(mode==='caught'&&cell.given&&endT>.3+((r*7+c*3)%10)*.12);maskIcon(x+G0.c/2,y+G0.c/2+1,G0.c*.42,cell.v,stare);if(cell.given){cx.fillStyle='#6a6a70';cx.beginPath();cx.arc(x+G0.c/2,y+4,2,0,7);cx.fill()}}
-      else{cx.fillStyle='#4a3a2a';cx.beginPath();cx.arc(x+G0.c/2,y+8,2.2,0,7);cx.fill();if(devMode&&showSol){cx.globalAlpha=.4;maskIcon(x+G0.c/2,y+G0.c/2+1,G0.c*.42,p3.sol[r][c],false);cx.globalAlpha=1}}
+      if(cell.v>=0){const stare=p3.stare.some(s=>s[0]===r&&s[1]===c)||(mode==='caught'&&cell.given&&endT>.3+((r*7+c*3)%10)*.12);maskIconC(x+G0.c/2,y+G0.c/2+1,G0.c*.42,cell.v,stare);if(cell.given){cx.fillStyle='#6a6a70';cx.beginPath();cx.arc(x+G0.c/2,y+4,2,0,7);cx.fill()}}
+      else{cx.fillStyle='#4a3a2a';cx.beginPath();cx.arc(x+G0.c/2,y+8,2.2,0,7);cx.fill();if(devMode&&showSol){cx.globalAlpha=.4;maskIconC(x+G0.c/2,y+G0.c/2+1,G0.c*.42,p3.sol[r][c],false);cx.globalAlpha=1}}
       if(sel){cx.strokeStyle='#ffd27a';cx.lineWidth=3;cx.strokeRect(x+2,y+2,G0.c-4,G0.c-4)}
       if(p3.bad&&p3.bad.r===r&&p3.bad.c===c){cx.strokeStyle=`rgba(255,40,50,${p3.bad.t/.8})`;cx.lineWidth=4;cx.strokeRect(x+2,y+2,G0.c-4,G0.c-4)}
       if(p3.bad&&p3.bad.hit&&p3.bad.hit[0]===r&&p3.bad.hit[1]===c){cx.strokeStyle=`rgba(255,40,50,${p3.bad.t/.8})`;cx.lineWidth=3;cx.strokeRect(x+4,y+4,G0.c-8,G0.c-8)}
@@ -2035,7 +2043,7 @@ function draw3(){
     cx.restore();
     if(P3==='grid'){
       for(let k=0;k<N3;k++){const b=palBox(k),on=p3.sym===k;cx.fillStyle=on?'#5c0d16':'#1a0b0c';cx.fillRect(b.x,b.y,b.w,b.h);cx.strokeStyle=on?'#ffd27a':'rgba(201,163,74,.5)';cx.lineWidth=2;cx.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2);
-        maskIcon(b.x+b.w/2,b.y+30,19,k,false);fitF(T3.masks[k],12,BF,b.w-6);cx.textAlign='center';cx.fillStyle='rgba(243,230,214,.8)';cx.fillText(T3.masks[k],b.x+b.w/2,b.y+b.h-6)}
+        maskIconC(b.x+b.w/2,b.y+30,19,k,false);fitF(T3.masks[k],12,BF,b.w-6);cx.textAlign='center';cx.fillStyle='rgba(243,230,214,.8)';cx.fillText(T3.masks[k],b.x+b.w/2,b.y+b.h-6)}
       const left=p3.grid.flat().filter(x=>x.v<0).length;cx.font=`14px ${BF}`;cx.fillStyle='rgba(243,230,214,.55)';cx.textAlign='center';cx.fillText(`${left}`,250,790);
     }
   }else if(P3==='pages'||P3==='reveal'){
