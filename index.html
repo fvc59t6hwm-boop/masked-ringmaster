@@ -336,7 +336,7 @@ function menu(){hideSkip();emStop(.3);if(typeof CH1!=='undefined')CH1.stop();mod
   // easter egg: double-tap the mask for a creepy laugh
   const mk=ov.querySelector('.lmask');let lt=0,busy=0;mk.onpointerdown=()=>{const tn=performance.now();if(tn-lt<400&&!busy){lt=0;busy=1;audioInit();laugh(1);setTimeout(()=>{if(!mk.isConnected){busy=0;return}mk.classList.add('cackle');const s=document.createElement('div');s.className='lhaha';s.textContent=T.laughs[2];mk.parentNode.appendChild(s);setTimeout(()=>{mk.classList.remove('cackle');s.remove();busy=0},2800)},450)}else lt=tn}}
 let devMode=false,showSol=false;
-function devPick(){devMode=true;mode='menu';show(`<h2>TEST · 단계 선택</h2>`,[['c1','1 · 1탄 서커스 천막','ghost',()=>startCh1(1)],['c15','1 · 제5막','ghost',()=>startCh1(5)],['c1f','1 · 숲 엔딩 → 오프닝','ghost',()=>startCh1(0,true)],['d1',`2 · ${T.stageName}`,'ghost',()=>intro(1)],['d2',`3 · ${T2.name}`,'ghost',()=>intro(2)],['d3',`4 · ${T3.name}`,'ghost',()=>intro(3)],['d32',`4-2 · ${T3.p2}`,'ghost',()=>{stage=3;reset();p3.grid.forEach((row,r)=>row.forEach((x,c)=>x.v=p3.sol[r][c]));p3.phase='pages';ov.hidden=true;mode='play'}],['d4',`5 · ${T4.name}`,'ghost',()=>intro(4)],['d42',`5-2 · ${T4.cardsT.replace(/^2 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='cards';ov.hidden=true;mode='play'}],['d43',`5-3 · ${T4.photoT.replace(/^3 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='photo';ov.hidden=true;mode='play'}],['d5',`6 · ${T5.name}`,'ghost',()=>intro(5)],['d52',`6-2 · ${T5.lockT}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.phase='box';ov.hidden=true;mode='play'}],['d53',`6-3 · ${T5.choose}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.lock=3;p5.phase='approach';p5.endT=0;ov.hidden=true;mode='play'}],['d0','←','',menu]],true)}
+function devPick(){devMode=true;mode='menu';show(`<h2>TEST · 단계 선택</h2>`,[['c1','1 · 1탄 서커스 천막','ghost',()=>startCh1(1)],['c15','1 · 제5막','ghost',()=>startCh1(5)],['c1f','1 · 숲 엔딩 → 오프닝','ghost',()=>startCh1(0,true)],['d1',`2 · ${T.stageName}`,'ghost',()=>intro(1)],['d2',`3 · ${T2.name}`,'ghost',()=>intro(2)],['d3',`4 · ${T3.name}`,'ghost',()=>intro(3)],['d32',`4-2 · ${T3.p2}`,'ghost',()=>{stage=3;reset();p3.grid.forEach((row,r)=>row.forEach((x,c)=>x.v=p3.sol[r][c]));p3.phase='pages';ov.hidden=true;mode='play'}],['d4',`5 · ${T4.name}`,'ghost',()=>intro(4)],['d42',`5-2 · ${T4.cardsT.replace(/^2 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='safeOpen';p4.openT=2.4;ov.hidden=true;mode='play'}],['d43',`5-3 · ${T4.photoT.replace(/^3 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='photo';ov.hidden=true;mode='play'}],['d5',`6 · ${T5.name}`,'ghost',()=>intro(5)],['d52',`6-2 · ${T5.lockT}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.phase='box';ov.hidden=true;mode='play'}],['d53',`6-3 · ${T5.choose}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.lock=3;p5.phase='approach';p5.endT=0;ov.hidden=true;mode='play'}],['d0','←','',menu]],true)}
 function saveProg(o){try{if(!devMode)localStorage.setItem('mr2_save',JSON.stringify(o))}catch(_){}}
 function loadProg(){try{return JSON.parse(localStorage.getItem('mr2_save')||'null')}catch(_){return null}}
 function intro(n){if(n)stage=n;reset();mode='intro';saveProg({s:stage});const S=stage===2?T2:stage===3?T3:stage===4?T4:stage===5?T5:{stage:T.stage,name:T.stageName,goal:T.goal,how:T.how};show(`<h2>${S.stage}</h2><h1>${S.name}</h1><p>${S.goal}</p><p class="how">${S.how}</p>`,[['b1',T.enter,'',()=>{ov.hidden=true;mode=stage>1?'play':'wake';endT=0}]])}
@@ -2253,8 +2253,7 @@ function tapCards(x,y){
   if(p4.lock>0||p4.memT>0)return;
   for(let i=0;i<20;i++){const b=CARD(i),c=p4.cards[i];if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h)continue;if(c.face||c.done)return;
     c.face=true;paperSound();
-    if(c.id<0){p4.maskT=1;laugh(.4);lose4();p4.lock=1;p4.pending=()=>{p4.cards.forEach(k=>{if(!k.done)k.face=false});p4.open=[];
-        const idx=p4.cards.map((k,j)=>k.done?-1:j).filter(j=>j>=0),ids=shuffle(idx.map(j=>p4.cards[j].id));idx.forEach((j,n)=>p4.cards[j].id=ids[n])};return}
+    if(c.id<0){p4.maskT=1;laugh(.4);lose4();p4.lock=1;p4.pending=()=>{p4.open.forEach(j=>{p4.cards[j].face=false});p4.open=[]};return} // the mask stays face-up as a found trap; no reshuffle, so the board stays memorable
     p4.open.push(i);
     if(p4.open.length===2){const [a,b2]=p4.open,A=p4.cards[a],B=p4.cards[b2];p4.lock=.7;
       if(A.id===B.id){p4.pending=()=>{A.done=B.done=true;p4.open=[];p4.pairs++;p4.memI=A.id;p4.memT=3;chime()}}
@@ -2346,7 +2345,7 @@ function drawPhoto(){
 /* ---- flow ---- */
 function update4(dt){
   if(p4.bad){p4.bad.t-=dt;if(p4.bad.t<=0)p4.bad=null}
-  if(p4.phase==='safeOpen'){p4.openT+=dt;if(p4.openT>2.4)p4.phase='cards'}
+  if(p4.phase==='safeOpen'){p4.openT+=dt;if(p4.openT>2.4){p4.phase='cards';p4.cards.forEach(k=>k.face=true);p4.lock=1;p4.pending=()=>{p4.cards.forEach(k=>{if(!k.done)k.face=false});paperSound()}}} // 1s peek at every card, then flip
   if(p4.phase==='cards'){
     if(p4.lock>0){p4.lock-=dt;if(p4.lock<=0&&p4.pending){const f=p4.pending;p4.pending=null;f()}}
     p4.maskT=Math.max(0,p4.maskT-dt);
