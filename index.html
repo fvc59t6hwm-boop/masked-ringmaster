@@ -323,7 +323,7 @@ function show(html,btns,col){ov.className='';ov.innerHTML='<div class="panel">'+
 function langPick(){mode='menu';show(`<h2>언어 · Language · 言語 · 语言</h2>`,Object.keys(LANG).map(k=>['L_'+k,LANG[k].name,k===lang?'':'ghost',()=>{setLang(k);menu()}]),true)}
 function menu(){hideSkip();emStop(.3);if(typeof CH1!=='undefined')CH1.stop();mode='menu';stage=1;reset();show(`<div class="logo"><svg class="lmask" viewBox="0 0 60 74" aria-hidden="true"><path d="M10 8h40v10H10z" fill="#0c080a"/><ellipse cx="30" cy="20" rx="27" ry="5" fill="#0c080a"/><rect x="10" y="13" width="40" height="4" fill="#8b1020"/><ellipse cx="30" cy="46" rx="20" ry="25" fill="#ece6dc"/><ellipse cx="22" cy="41" rx="5" ry="3.4" fill="#ff2233"/><ellipse cx="38" cy="41" rx="5" ry="3.4" fill="#ff2233"/><path class="mo" d="M19 54q11 9 22 0" stroke="#1a1214" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22 45v8M38 45v8" stroke="#8b1020" stroke-width="1.6"/><g class="gr"><path d="M15 50q15 19 30 0q-15 7-30 0z" fill="#1a0306"/><path d="M18 52l2 3 2-2 2 3 2-2 2 3 2-2 2 3 2-2 2 3 2-2 2 3 2-4" stroke="#ece6dc" stroke-width="1.3" fill="none"/></g></svg><h1 class="big${T.title.length>10?' long':''}">${T.title}</h1><div class="alt">${T.alt}</div></div><p class="tag">${T.tag}</p>`,[['b1',T.start,'',()=>{HX.reset();startCh1(1)}],['b2',T.langBtn,'ghost',langPick]],true);ov.className='home';
   {let adm=!!window._admin;try{adm=adm||localStorage.getItem('mr2_admin')==='1'}catch(_){}
-   if(adm){const bt=ov.querySelector('.btns');if(bt&&!bt.querySelector('#adm')){const b=document.createElement('button');b.id='adm';b.className='ghost';b.textContent=({ko:'챕터 건너뛰기',en:'Chapter Select',ja:'チャプター選択',zh:'跳过章节'})[lang]||'챕터 건너뛰기';b.addEventListener('click',()=>{if(typeof blip==='function')try{blip()}catch(_){};devPick();devMode=false;showSol=false});bt.appendChild(b)}}}
+   if(adm){const bt=ov.querySelector('.btns');if(bt&&!bt.querySelector('#adm')){const b=document.createElement('button');b.id='adm';b.className='ghost';b.textContent=({ko:'챕터 선택',en:'Chapter Select',ja:'チャプター選択',zh:'选择章节'})[lang]||'챕터 선택';b.addEventListener('click',()=>{if(typeof blip==='function')try{blip()}catch(_){};chapterPick()});bt.appendChild(b)}}}
   {const sv=loadProg();const bt=ov.querySelector('.btns');
    if(sv&&bt&&(sv.c1>1||sv.s>=1)){const b=document.createElement('button');b.id='bc';
      const where=sv.s>=1?({ko:`${sv.s+1}단계`,en:`Stage ${sv.s+1}`,ja:`ステージ${sv.s+1}`,zh:`第${sv.s+1}关`})[lang]:({ko:`1단계 · 제${sv.c1}막`,en:`Stage 1 · Act ${sv.c1}`,ja:`ステージ1・第${sv.c1}幕`,zh:`第1关·第${sv.c1}幕`})[lang];
@@ -336,13 +336,19 @@ function menu(){hideSkip();emStop(.3);if(typeof CH1!=='undefined')CH1.stop();mod
   // easter egg: double-tap the mask for a creepy laugh
   const mk=ov.querySelector('.lmask');let lt=0,busy=0;mk.onpointerdown=()=>{const tn=performance.now();if(tn-lt<400&&!busy){lt=0;busy=1;audioInit();laugh(1);setTimeout(()=>{if(!mk.isConnected){busy=0;return}mk.classList.add('cackle');const s=document.createElement('div');s.className='lhaha';s.textContent=T.laughs[2];mk.parentNode.appendChild(s);setTimeout(()=>{mk.classList.remove('cackle');s.remove();busy=0},2800)},450)}else lt=tn}}
 let devMode=false,showSol=false;
+// chapter select for players who have finished the game (localized, no test shortcuts)
+function chapterPick(){devMode=false;showSol=false;mode='menu';
+  const tent=({ko:'서커스 천막',en:'The Circus Tent',ja:'サーカステント',zh:'马戏团帐篷'})[lang]||'서커스 천막';
+  const head=({ko:'챕터 선택',en:'Chapter Select',ja:'チャプター選択',zh:'选择章节'})[lang]||'챕터 선택';
+  const names=[tent,T.stageName,T2.name,T3.name,T4.name,T5.name];
+  show(`<h2>${head}</h2>`,names.map((nm,i)=>['ch'+i,`${i+1} · ${nm}`,'ghost',()=>{if(i===0)startCh1(1);else intro(i)}]).concat([['chb',HX.txt().back,'',menu]]),true)}
 function devPick(){devMode=true;mode='menu';show(`<h2>TEST · 단계 선택</h2>`,[['c1','1 · 1탄 서커스 천막','ghost',()=>startCh1(1)],['c15','1 · 제5막','ghost',()=>startCh1(5)],['c1f','1 · 숲 엔딩 → 오프닝','ghost',()=>startCh1(0,true)],['d1',`2 · ${T.stageName}`,'ghost',()=>intro(1)],['d2',`3 · ${T2.name}`,'ghost',()=>intro(2)],['d3',`4 · ${T3.name}`,'ghost',()=>intro(3)],['d32',`4-2 · ${T3.p2}`,'ghost',()=>{stage=3;reset();p3.grid.forEach((row,r)=>row.forEach((x,c)=>x.v=p3.sol[r][c]));p3.phase='pages';ov.hidden=true;mode='play'}],['d4',`5 · ${T4.name}`,'ghost',()=>intro(4)],['d42',`5-2 · ${T4.cardsT.replace(/^2 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='safeOpen';p4.openT=2.4;ov.hidden=true;mode='play'}],['d43',`5-3 · ${T4.photoT.replace(/^3 · /,'')}`,'ghost',()=>{stage=4;reset();p4.phase='photo';ov.hidden=true;mode='play'}],['d5',`6 · ${T5.name}`,'ghost',()=>intro(5)],['d52',`6-2 · ${T5.lockT}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.phase='box';ov.hidden=true;mode='play'}],['d53',`6-3 · ${T5.choose}`,'ghost',()=>{stage=5;reset();kid.x=BOXX;p5.lock=3;p5.phase='approach';p5.endT=0;ov.hidden=true;mode='play'}],['d0','←','',menu]],true)}
 function saveProg(o){try{if(!devMode)localStorage.setItem('mr2_save',JSON.stringify(o))}catch(_){}}
 function loadProg(){try{return JSON.parse(localStorage.getItem('mr2_save')||'null')}catch(_){return null}}
 function intro(n){if(n)stage=n;reset();mode='intro';saveProg({s:stage});const S=stage===2?T2:stage===3?T3:stage===4?T4:stage===5?T5:{stage:T.stage,name:T.stageName,goal:T.goal,how:T.how};show(`<h2>${S.stage}</h2><h1>${S.name}</h1><p>${S.goal}</p><p class="how">${S.how}</p>`,[['b1',T.enter,'',()=>{ov.hidden=true;mode=stage>1?'play':'wake';endT=0}]])}
 function ask(){
   mode='ask';card.hidden=true;
-  const opts=[5,1,6];
+  const opts=shuffle([5,1,6]); // answer position changes every time
   show(`<h2>${T.askH}</h2><p class="q">${T.ask}</p>`,opts.map((i,k)=>['A'+k,`${P[i][0]} ${P[i][1]}`,'ghost',()=>answer(i===6)]),true);
 }
 function answer(ok){
@@ -1644,11 +1650,11 @@ function reset2(){
   kid={x:446,tx:446,walk:0,face:-1,cr:1,hid:null};target=null;found={};nFound=0;opened={};parrotN=0;parrotTap=0;eggT=0;speech=null;
   rm2={s:'far',t:R(5,7),x:620,el:0,feed:0};
 }
-function q2opts(){return [[2,P[2]],[5,P[5]],[3,P[3]]]}
+function q2opts(){return shuffle([[2,P[2]],[5,P[5]],[3,P[3]]])}
 let q1ok=false;
 function ask2(){
   mode='ask';card.hidden=true;
-  show(`<h2>${T.askH} 1 / 2</h2><p class="q">${T2.q1}</p>`,T2.q1o.map((o,k)=>['A'+k,o,'ghost',()=>{q1ok=k===1;askQ2()}]),true);
+  show(`<h2>${T.askH} 1 / 2</h2><p class="q">${T2.q1}</p>`,shuffle(T2.q1o.map((o,k)=>[k,o])).map(([k,o],n)=>['A'+n,o,'ghost',()=>{q1ok=k===1;askQ2()}]),true);
 }
 function askQ2(){
   show(`<h2>${T.askH} 2 / 2</h2><p class="q">${T2.q2}</p>`,q2opts().map(([i,p],k)=>['B'+k,`${p[0]} ${p[1]}`,'ghost',()=>answer2(q1ok&&i===5)]),true);
@@ -2532,7 +2538,7 @@ function chooseEnd(){
 }
 let P5choose=false;
 function finalScreen5(seen){ // seen: the epilogue for this ending was already watched, so don't offer it again
-  hideSkip();emStop(5);const E=T5['end'+p5.ending];mode='clear';window._admin=true;try{localStorage.setItem('mr2_admin','1')}catch(_){}
+  hideSkip();emStop(5);const E=T5['end'+p5.ending];mode='clear';window._admin=true;try{localStorage.setItem('mr2_admin','1');localStorage.removeItem('mr2_save')}catch(_){}
   const btns=[['b1',T5.again,seen===true?'':'ghost',()=>{HX.reset();startCh1(1)}],['b2',T.home,'ghost',menu]];
   if(seen!==true)btns.unshift(['b3',HX.txt().after,'',()=>HX.after(p5.ending,()=>finalScreen5(true))]);
   show(`<h2>${E.h} · THE END</h2><h1>${E.t}</h1><p>${E.p}</p>`,btns,true);
