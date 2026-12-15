@@ -2531,9 +2531,11 @@ function chooseEnd(){
   show(`<h2>${T5.approach}</h2><h1>${T5.choose}</h1>`,T5.c.map((c,k)=>['E'+k,c,k?'ghost':'',()=>{ov.hidden=true;p5.phase='end';p5.ending='ABC'[k];p5.endT=0;p5.ef={};emPlay('end'+p5.ending);showSkip(()=>{if(ov.hidden)finalScreen5()})}]),true);
 }
 let P5choose=false;
-function finalScreen5(){
+function finalScreen5(seen){ // seen: the epilogue for this ending was already watched, so don't offer it again
   hideSkip();emStop(5);const E=T5['end'+p5.ending];mode='clear';window._admin=true;try{localStorage.setItem('mr2_admin','1')}catch(_){}
-  show(`<h2>${E.h} · THE END</h2><h1>${E.t}</h1><p>${E.p}</p>`,[['b3',HX.txt().after,'',()=>HX.after(p5.ending,finalScreen5)],['b1',T5.again,'ghost',()=>{HX.reset();startCh1(1)}],['b2',T.home,'ghost',menu]],true);
+  const btns=[['b1',T5.again,seen===true?'':'ghost',()=>{HX.reset();startCh1(1)}],['b2',T.home,'ghost',menu]];
+  if(seen!==true)btns.unshift(['b3',HX.txt().after,'',()=>HX.after(p5.ending,()=>finalScreen5(true))]);
+  show(`<h2>${E.h} · THE END</h2><h1>${E.t}</h1><p>${E.p}</p>`,btns,true);
 }
 function endingTick(){
   const e=p5.endT,on=(k,a,f)=>{if(e>=a&&!p5.ef[k]){p5.ef[k]=1;f()}};
